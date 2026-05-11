@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Morning Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --bg-card: #ffffff;
+    --border: #e6e2d8;
+    --text: #2a2724;
+    --text-soft: #6b665e;
+    --text-faint: #9a9489;
+    --accent: #c4632a;          /* warm terracotta */
+    --accent-soft: #f4e8de;
+    --success: #4a7c4e;
+    --success-soft: #e6efe3;
+    --sunday: #8a5a3c;
+    --sunday-soft: #f3e6d8;
+    --shadow: 0 1px 2px rgba(40,30,20,0.04), 0 4px 16px rgba(40,30,20,0.05);
+    --shadow-lift: 0 2px 4px rgba(40,30,20,0.06), 0 8px 24px rgba(40,30,20,0.08);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    padding: 32px 20px 80px;
+  }
+
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .date-line {
+    font-size: 13px;
+    color: var(--text-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 300;
+  }
+  .subtitle {
+    color: var(--text-soft);
+    font-size: 15px;
+  }
+
+  /* Sunday banner */
+  .sunday-banner {
+    display: none;
+    margin: 24px 0 0;
+    padding: 16px 20px;
+    background: var(--sunday-soft);
+    border-left: 3px solid var(--sunday);
+    border-radius: var(--radius-sm);
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    color: var(--sunday);
+    font-style: italic;
+  }
+  .sunday-banner.show { display: block; }
+
+  /* Status pill */
+  .status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    padding: 14px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .status-label { font-size: 13px; color: var(--text-soft); }
+  .status-count {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .save-state {
+    font-size: 12px;
+    color: var(--text-faint);
+    transition: color 0.3s;
+  }
+  .save-state.saving { color: var(--accent); }
+  .save-state.saved { color: var(--success); }
+  .save-state.error { color: #c0392b; }
+
+  /* Section heading */
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-faint);
+    margin: 32px 0 14px;
+    font-weight: 500;
+  }
+
+  /* Task cards */
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    transition: all 0.25s ease;
+    cursor: pointer;
+  }
+  .task:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+  .task.done {
+    background: var(--success-soft);
+    border-color: #cfdfca;
+  }
+  .task.done .task-title { color: var(--text-soft); text-decoration: line-through; }
+
+  .checkbox {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #c9c2b4;
+    border-radius: 6px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    margin-top: 1px;
+  }
+  .task.done .checkbox {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .checkbox svg {
+    width: 14px;
+    height: 14px;
+    stroke: #fff;
+    stroke-width: 3;
+    fill: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .task.done .checkbox svg { opacity: 1; }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+    transition: color 0.2s;
+  }
+  .task-note {
+    font-size: 13px;
+    color: var(--text-soft);
+  }
+
+  /* Link cards (BBC, Medium) */
+  .link-card {
+    display: block;
+    padding: 22px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.25s ease;
+  }
+  .link-card:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+    border-color: #d5cfc1;
+  }
+  .link-card.done {
+    background: var(--success-soft);
+    border-color: #cfdfca;
+  }
+  .link-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .link-tag {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .link-meta {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-left: auto;
+  }
+  .link-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .link-why {
+    font-size: 14px;
+    color: var(--text-soft);
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  .link-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+  }
+  .open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: var(--text);
+    color: var(--bg);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .open-btn:hover { background: var(--accent); }
+  .mark-done {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .mark-done:hover { border-color: var(--success); color: var(--success); }
+  .mark-done.done {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+
+  /* Sunday quiz */
+  .quiz-wrap { display: none; }
+  .quiz-wrap.show { display: block; }
+  .quiz-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+  .quiz-q {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 14px;
+  }
+  .quiz-opt:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .quiz-opt.selected {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .quiz-opt.correct {
+    background: var(--success);
+    color: #fff;
+    border-color: var(--success);
+  }
+  .quiz-opt.wrong {
+    background: #fde8e6;
+    border-color: #c0392b;
+    color: #c0392b;
+  }
+  .quiz-submit {
+    margin-top: 16px;
+    padding: 12px 28px;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .quiz-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+  .quiz-result {
+    margin-top: 20px;
+    padding: 18px;
+    background: var(--accent-soft);
+    border-radius: var(--radius-sm);
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    display: none;
+  }
+  .quiz-result.show { display: block; }
+
+  /* Progress chart */
+  .progress-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 12px;
+  }
+  .progress-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    text-align: center;
+    padding: 14px 8px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+  }
+  .stat-num {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 6px;
+  }
+  .week-grid {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .week-grid .grid-label {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .day-cell {
+    height: 28px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+  .day-cell.done { background: var(--success); border-color: var(--success); color: #fff; }
+
+  footer {
+    margin-top: 48px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 20px 14px 60px; }
+    h1 { font-size: 32px; }
+    .progress-stats { grid-template-columns: repeat(2, 1fr); }
+    .week-grid { grid-template-columns: 50px repeat(7, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="date-line" id="date-line">Loading…</div>
+    <h1>Good morning, <em>Edward</em></h1>
+    <div class="subtitle">Your routine for today.</div>
+    <div class="sunday-banner" id="sunday-banner">
+      Sunday — review week, take the quiz, and see how you're doing.
+    </div>
+  </header>
+
+  <div class="status-row">
+    <div>
+      <div class="status-label">Progress</div>
+      <div class="status-count"><span id="done-count">0</span> of <span id="total-count">4</span> done</div>
+    </div>
+    <div class="save-state" id="save-state">Loading…</div>
+  </div>
+
+  <div class="section-title">Apps</div>
+
+  <div class="task" data-key="bespeak" onclick="toggleTask('bespeak')">
+    <div class="checkbox"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"></polyline></svg></div>
+    <div class="task-body">
+      <div class="task-title">Bespeak</div>
+      <div class="task-note">Open the app and complete today's session</div>
+    </div>
+  </div>
+
+  <div class="task" data-key="ewa" onclick="toggleTask('ewa')">
+    <div class="checkbox"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"></polyline></svg></div>
+    <div class="task-body">
+      <div class="task-title">EWA English</div>
+      <div class="task-note">Open the app and complete today's session</div>
+    </div>
+  </div>
+
+  <div class="section-title">Listening &amp; Reading</div>
+
+  <a class="link-card" id="bbc-card" href="#" target="_blank" rel="noopener noreferrer">
+    <div class="link-card-head">
+      <span class="link-tag">BBC · Real Easy English</span>
+      <span class="link-meta">~6 min</span>
+    </div>
+    <div class="link-title" id="bbc-title">Today's lesson</div>
+    <div class="link-why" id="bbc-why"></div>
+    <div class="link-actions">
+      <span class="open-btn">Open lesson →</span>
+      <button type="button" class="mark-done" id="bbc-mark" onclick="event.preventDefault(); event.stopPropagation(); toggleTask('bbc');">Mark done</button>
+    </div>
+  </a>
+
+  <a class="link-card" id="medium-card" href="#" target="_blank" rel="noopener noreferrer">
+    <div class="link-card-head">
+      <span class="link-tag">Medium · Today's read</span>
+      <span class="link-meta" id="medium-time">~5 min</span>
+    </div>
+    <div class="link-title" id="medium-title">Today's article</div>
+    <div class="link-why" id="medium-why"></div>
+    <div class="link-actions">
+      <span class="open-btn">Open article →</span>
+      <button type="button" class="mark-done" id="medium-mark" onclick="event.preventDefault(); event.stopPropagation(); toggleTask('medium');">Mark done</button>
+    </div>
+  </a>
+
+  <!-- Sunday-only: Quiz + Progress -->
+  <div class="quiz-wrap" id="sunday-section">
+    <div class="section-title">Sunday Quiz</div>
+    <div id="quiz-container"></div>
+    <button class="quiz-submit" id="quiz-submit" onclick="submitQuiz()" disabled>Submit answers</button>
+    <div class="quiz-result" id="quiz-result"></div>
+
+    <div class="section-title" style="margin-top:32px">Your Week</div>
+    <div class="progress-card">
+      <div class="progress-stats">
+        <div class="stat">
+          <div class="stat-num" id="stat-bespeak">0</div>
+          <div class="stat-label">Bespeak</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="stat-ewa">0</div>
+          <div class="stat-label">EWA</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="stat-bbc">0</div>
+          <div class="stat-label">BBC</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="stat-medium">0</div>
+          <div class="stat-label">Medium</div>
+        </div>
+      </div>
+
+      <div id="week-grid"></div>
+    </div>
+  </div>
+
+  <footer>
+    Built quietly · syncs to your Google Sheet
+  </footer>
+</div>
+
+<script>
+  // ====================================================================
+  // CONFIG — paste your Apps Script Web App URL between the quotes below.
+  // It's the same URL you already deployed earlier.
+  // ====================================================================
+  const APPS_SCRIPT_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+
+  // ----- Read URL parameters (sent by the email) -----
+  const params = new URLSearchParams(window.location.search);
+  const DATA = {
+    date:         params.get('date')         || todayISO(),
+    bbcTitle:     params.get('bbc_title')    || "This week's BBC lesson",
+    bbcUrl:       params.get('bbc_url')      || "https://www.bbc.co.uk/learningenglish",
+    bbcReason:    params.get('bbc_reason')   || "",
+    mediumTitle:  params.get('medium_title') || "Today's article",
+    mediumUrl:    params.get('medium_url')   || "https://medium.com",
+    mediumWhy:    params.get('medium_why')   || "",
+    mediumTime:   params.get('medium_time')  || "5",
+    isSunday:     params.get('sunday')       === "1",
+    quizJson:     params.get('quiz')         || "",
+  };
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,'0') + "-" + String(d.getDate()).padStart(2,'0');
+  }
+
+  // ----- State -----
+  const state = {
+    bespeak: false, ewa: false, bbc: false, medium: false,
+    quizAnswers: {}, quizScore: null
+  };
+
+  // ----- Render -----
+  function render() {
+    // date line
+    const d = new Date(DATA.date + "T00:00:00");
+    const opts = { weekday: 'long', month: 'long', day: 'numeric' };
+    document.getElementById('date-line').textContent = d.toLocaleDateString('en-US', opts);
+
+    // sunday
+    if (DATA.isSunday) {
+      document.getElementById('sunday-banner').classList.add('show');
+      document.getElementById('sunday-section').classList.add('show');
+      renderQuiz();
+    }
+
+    // BBC
+    const bbcCard = document.getElementById('bbc-card');
+    bbcCard.href = DATA.bbcUrl;
+    document.getElementById('bbc-title').textContent = DATA.bbcTitle;
+    document.getElementById('bbc-why').textContent = DATA.bbcReason;
+
+    // Medium
+    const medCard = document.getElementById('medium-card');
+    medCard.href = DATA.mediumUrl;
+    document.getElementById('medium-title').textContent = DATA.mediumTitle;
+    document.getElementById('medium-why').textContent = DATA.mediumWhy;
+    document.getElementById('medium-time').textContent = "~" + DATA.mediumTime + " min";
+
+    refreshChecks();
+  }
+
+  function refreshChecks() {
+    ['bespeak','ewa','bbc','medium'].forEach(k => {
+      const done = state[k];
+      // task cards (bespeak, ewa)
+      const task = document.querySelector(`.task[data-key="${k}"]`);
+      if (task) task.classList.toggle('done', done);
+      // link cards (bbc, medium)
+      const card = document.getElementById(k + '-card');
+      if (card) card.classList.toggle('done', done);
+      const mark = document.getElementById(k + '-mark');
+      if (mark) {
+        mark.textContent = done ? "✓ Done" : "Mark done";
+        mark.classList.toggle('done', done);
+      }
+    });
+    const doneCount = ['bespeak','ewa','bbc','medium'].filter(k => state[k]).length;
+    document.getElementById('done-count').textContent = doneCount;
+  }
+
+  function toggleTask(key) {
+    state[key] = !state[key];
+    refreshChecks();
+    saveState();
+  }
+
+  // ----- Sync with Google Sheet -----
+  let saveTimer = null;
+  function setSaveState(text, cls) {
+    const el = document.getElementById('save-state');
+    el.textContent = text;
+    el.className = 'save-state ' + (cls || '');
+  }
+
+  function saveState() {
+    if (APPS_SCRIPT_URL.startsWith("PASTE_")) {
+      setSaveState("Local only (no sync URL set)", "");
+      return;
+    }
+    if (saveTimer) clearTimeout(saveTimer);
+    setSaveState("Saving…", "saving");
+    saveTimer = setTimeout(() => {
+      const payload = {
+        action: 'save',
+        date: DATA.date,
+        bespeak: state.bespeak,
+        ewa: state.ewa,
+        bbc: state.bbc,
+        medium: state.medium,
+        quizScore: state.quizScore
+      };
+      // text/plain avoids CORS preflight on Apps Script
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        setSaveState("Saved · " + timeNow(), "saved");
+      }).catch(() => {
+        setSaveState("Save failed — will retry", "error");
+      });
+    }, 400);
+  }
+
+  function timeNow() {
+    const d = new Date();
+    return d.getHours().toString().padStart(2,'0') + ":" + d.getMinutes().toString().padStart(2,'0');
+  }
+
+  function loadState() {
+    if (APPS_SCRIPT_URL.startsWith("PASTE_")) {
+      setSaveState("Local only", "");
+      return;
+    }
+    setSaveState("Loading…", "saving");
+    fetch(APPS_SCRIPT_URL + "?action=load&date=" + encodeURIComponent(DATA.date))
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.row) {
+          state.bespeak = !!data.row.bespeak;
+          state.ewa = !!data.row.ewa;
+          state.bbc = !!data.row.bbc;
+          state.medium = !!data.row.medium;
+          refreshChecks();
+        }
+        if (DATA.isSunday && data && data.week) {
+          renderWeekProgress(data.week);
+        }
+        setSaveState("Synced · " + timeNow(), "saved");
+      })
+      .catch(() => {
+        setSaveState("Offline — changes save when reconnected", "error");
+      });
+  }
+
+  // ----- Quiz -----
+  function renderQuiz() {
+    let quiz = [];
+    try { quiz = DATA.quizJson ? JSON.parse(decodeURIComponent(DATA.quizJson)) : []; } catch(e) { quiz = []; }
+    if (!quiz.length) {
+      // fallback simple quiz if email didn't include one
+      quiz = [
+        { q: "Which preposition fits: 'I'm looking ___ a new book to read.'", opts: ["at","for","on","in"], answer: 1 },
+        { q: "Choose the correct form: 'She ___ to the gym every morning.'", opts: ["go","goes","going","gone"], answer: 1 },
+        { q: "Pick the best synonym for 'delicious'.", opts: ["tasty","loud","heavy","quick"], answer: 0 }
+      ];
+    }
+    const container = document.getElementById('quiz-container');
+    container.innerHTML = '';
+    quiz.forEach((item, i) => {
+      const card = document.createElement('div');
+      card.className = 'quiz-card';
+      card.innerHTML = `
+        <div class="quiz-q">${i+1}. ${escapeHtml(item.q)}</div>
+        <div class="quiz-opts" data-q="${i}">
+          ${item.opts.map((opt, j) => `<div class="quiz-opt" data-i="${j}">${escapeHtml(opt)}</div>`).join('')}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+    container.addEventListener('click', (e) => {
+      const opt = e.target.closest('.quiz-opt');
+      if (!opt) return;
+      const qIdx = opt.parentElement.dataset.q;
+      const iIdx = parseInt(opt.dataset.i);
+      state.quizAnswers[qIdx] = iIdx;
+      // visually mark selection
+      opt.parentElement.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      // enable submit when all answered
+      if (Object.keys(state.quizAnswers).length === quiz.length) {
+        document.getElementById('quiz-submit').disabled = false;
+      }
+    });
+    // store for submission
+    window.__quiz = quiz;
+  }
+
+  function submitQuiz() {
+    const quiz = window.__quiz || [];
+    let correct = 0;
+    quiz.forEach((item, i) => {
+      const opts = document.querySelector(`.quiz-opts[data-q="${i}"]`);
+      const chosen = state.quizAnswers[i];
+      opts.querySelectorAll('.quiz-opt').forEach((o, j) => {
+        o.classList.remove('selected');
+        if (j === item.answer) o.classList.add('correct');
+        if (j === chosen && chosen !== item.answer) o.classList.add('wrong');
+      });
+      if (chosen === item.answer) correct++;
+    });
+    const pct = Math.round(100 * correct / quiz.length);
+    state.quizScore = pct;
+    const res = document.getElementById('quiz-result');
+    let msg = `You scored ${correct} of ${quiz.length} — ${pct}%.`;
+    if (pct === 100) msg += " Excellent. Next week steps up.";
+    else if (pct >= 70) msg += " Solid week. Keep going.";
+    else if (pct >= 40) msg += " Some gaps to revisit — next week stays at this level.";
+    else msg += " Tough one. Next week eases off to rebuild confidence.";
+    res.textContent = msg;
+    res.classList.add('show');
+    document.getElementById('quiz-submit').disabled = true;
+    saveState();
+  }
+
+  function renderWeekProgress(week) {
+    // week is { bespeak: [bool x7], ewa: [...], bbc: [...], medium: [...] }
+    const keys = ['bespeak','ewa','bbc','medium'];
+    keys.forEach(k => {
+      const arr = week[k] || [];
+      const count = arr.filter(Boolean).length;
+      const el = document.getElementById('stat-' + k);
+      if (el) el.textContent = count;
+    });
+    const grid = document.getElementById('week-grid');
+    grid.innerHTML = '';
+    const headers = ['', 'Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const rowGrid = document.createElement('div');
+    rowGrid.className = 'week-grid';
+    headers.forEach(h => {
+      const c = document.createElement('div');
+      c.className = 'grid-label';
+      c.textContent = h;
+      c.style.textAlign = 'center';
+      rowGrid.appendChild(c);
+    });
+    grid.appendChild(rowGrid);
+    keys.forEach(k => {
+      const row = document.createElement('div');
+      row.className = 'week-grid';
+      const label = document.createElement('div');
+      label.className = 'grid-label';
+      label.textContent = k.toUpperCase();
+      row.appendChild(label);
+      for (let d = 0; d < 7; d++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-cell' + (week[k] && week[k][d] ? ' done' : '');
+        cell.textContent = (week[k] && week[k][d]) ? '✓' : '';
+        row.appendChild(cell);
+      }
+      grid.appendChild(row);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // Boot
+  render();
+  loadState();
+</script>
+</body>
+</html>
